@@ -1,4 +1,3 @@
-
 <?php
 
 session_start();
@@ -78,6 +77,42 @@ if (count($errors) > 0) {
     exit();
 }
 
+// STEP 5: CONNECT TO THE DATABASE
+require_once "config.php";
+
+// Return the number of rows matching a SQL COUNT query.
+function get_count($conn, $sql) {
+    $result = $conn->query($sql);
+
+    if ($result === false) {
+        error_log($conn->error);
+        http_response_code(500);
+        exit("Unable to load dashboard data.");
+    }
+
+    $row = $result->fetch_assoc();
+    $result->free();
+    return (int) $row["total"];
+}
+
+// STEP 6: GET DASHBOARD DATA
+$memberCount = get_count($conn,
+    "SELECT COUNT(*) AS total FROM members WHERE status = 'Pending'");
+
+$reportCount = get_count($conn,
+    "SELECT COUNT(*) AS total FROM reports WHERE status = 'Pending review'");
+
+$issueCount = get_count($conn,
+    "SELECT COUNT(*) AS total FROM issues WHERE status != 'Resolved'");
+
+$publishedEvents = get_count($conn,
+    "SELECT COUNT(*) AS total FROM `events` WHERE status = 'Published'");
+
+$activeServices = get_count($conn,
+    "SELECT COUNT(*) AS total FROM services WHERE status = 'Active'");
+
+$conn->close();
+
 ?>
 
 <!DOCTYPE html>
@@ -92,9 +127,6 @@ if (count($errors) > 0) {
 
     <link rel="stylesheet" href="shorme.css">
 
-    <script src="shared/data.js" defer></script>
-    <script src="shared/common.js" defer></script>
-    <script src="admin.js" defer></script>
 </head>
 
 <body data-page="admin" data-module="SHORME">
@@ -102,7 +134,7 @@ if (count($errors) > 0) {
 <div class="app-shell">
 
     <p class="demo-notice">
-        Interactive frontend demo · Sample data only · SHORME module
+        Database-connected dashboard · SHORME module
     </p>
 
     <header class="topbar">
@@ -174,7 +206,7 @@ if (count($errors) > 0) {
 
                 <section class="panel compact">
 
-                    <div class="stat" id="memberCount"></div>
+                    <div class="stat" id="memberCount"><?php echo $memberCount; ?></div>
 
                     <p class="muted">
                         Pending memberships
@@ -184,7 +216,7 @@ if (count($errors) > 0) {
 
                 <section class="panel compact">
 
-                    <div class="stat" id="reportCount"></div>
+                    <div class="stat" id="reportCount"><?php echo $reportCount; ?></div>
 
                     <p class="muted">
                         Flagged posts
@@ -194,7 +226,7 @@ if (count($errors) > 0) {
 
                 <section class="panel compact">
 
-                    <div class="stat" id="issueCount"></div>
+                    <div class="stat" id="issueCount"><?php echo $issueCount; ?></div>
 
                     <p class="muted">
                         Unresolved issues
@@ -226,7 +258,10 @@ if (count($errors) > 0) {
 
                     <h2>Community content</h2>
 
-                    <p id="contentSummary"></p>
+                    <p id="contentSummary">
+                        <?php echo $publishedEvents; ?> upcoming events ·
+                        <?php echo $activeServices; ?> active service listings
+                    </p>
 
                     <a class="btn small" href="content.html">
                         Manage content
